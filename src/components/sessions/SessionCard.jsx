@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import {
-    CalendarDays,
+    AlertTriangle,
     Check,
     Clock3,
     ExternalLink,
@@ -9,14 +9,37 @@ import {
     X
 } from "lucide-react";
 import "../../App.css";
+import { formatStatus } from "../../utils/format";
+
+function hasReachedScheduledEnd(session) {
+    if (session.scheduledEnd) {
+        return new Date(session.scheduledEnd).getTime() <= Date.now();
+    }
+
+    if (!session.date || !session.duration) {
+        return false;
+    }
+
+    const end = new Date(session.date);
+    end.setMinutes(end.getMinutes() + Number(session.duration));
+
+    return end.getTime() <= Date.now();
+}
 
 function SessionCard({
     session,
+    currentUserId,
     onAccept,
     onCancel,
-    onComplete
+    onComplete,
+    onConfirm,
+    onDispute
 }) {
     const status = session.status.toLowerCase();
+    const canRequestCompletion = hasReachedScheduledEnd(session);
+    const requestedByMe =
+        session.completionRequestedById != null &&
+        String(session.completionRequestedById) === String(currentUserId);
 
     const sessionDate = new Date(session.date);
 
@@ -66,6 +89,14 @@ function SessionCard({
                         <Clock3 size={13} />
                     )}
 
+                    {status === "completion_requested" && (
+                        <Clock3 size={13} />
+                    )}
+
+                    {status === "completion_disputed" && (
+                        <AlertTriangle size={13} />
+                    )}
+
                     {status === "completed" && (
                         <Check size={13} />
                     )}
@@ -74,7 +105,7 @@ function SessionCard({
                         <X size={13} />
                     )}
 
-                    {session.status}
+                    {formatStatus(session.status)}
                 </div>
             </div>
 
@@ -97,8 +128,23 @@ function SessionCard({
                 </span>
             </div>
 
+            {session.status === "COMPLETION_REQUESTED" && (
+                <div className="session-completion-note">
+                    <Clock3 size={15} />
+                    {requestedByMe
+                        ? "You requested completion. Waiting for the other participant to confirm or dispute."
+                        : `${session.completionRequestedByName || "The other participant"} requested completion. Please confirm or dispute.`}
+                </div>
+            )}
+
+            {session.status === "COMPLETION_DISPUTED" && (
+                <div className="session-completion-note disputed">
+                    <AlertTriangle size={15} />
+                    Completion was disputed, so this session is not completed yet.
+                </div>
+            )}
+
             <div className="session-actions">
-        
                 <Link
                     to={`/sessions/${session.id}`}
                     className="session-view-btn"
@@ -142,15 +188,45 @@ function SessionCard({
                         </button>
                     )}
 
-                {session.status === "CONFIRMED" && (
+                {(session.status === "CONFIRMED" ||
+                    session.status === "COMPLETION_DISPUTED") && (
                     <button
                         className="session-complete-btn"
                         onClick={() => onComplete(session.id)}
+                        disabled={!canRequestCompletion}
+                        title={
+                            canRequestCompletion
+                                ? "Request completion confirmation"
+                                : "Available after the scheduled session ends"
+                        }
                     >
                         <Check size={14} />
-                        Mark complete
+                        {session.status === "COMPLETION_DISPUTED"
+                            ? "Request completion again"
+                            : "Request completion"}
                     </button>
                 )}
+
+                {session.status === "COMPLETION_REQUESTED" &&
+                    !requestedByMe && (
+                        <>
+                            <button
+                                className="session-complete-btn"
+                                onClick={() => onConfirm(session.id)}
+                            >
+                                <Check size={14} />
+                                Confirm completion
+                            </button>
+
+                            <button
+                                className="session-dispute-btn"
+                                onClick={() => onDispute(session.id)}
+                            >
+                                <AlertTriangle size={14} />
+                                Dispute
+                            </button>
+                        </>
+                    )}
             </div>
         </div>
     );

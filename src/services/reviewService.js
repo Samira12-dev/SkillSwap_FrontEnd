@@ -16,3 +16,8 @@ export const getAverageRating = async (userId) => {
     const response = await api.get(`/reviews/user/${userId}/average`);
     return response.data;
 };
+
+export const getMyReviewForSession = async (sessionId) => {
+    const response = await api.get(`/reviews/session/${sessionId}/mine`);
+    return response.status === 204 ? null : response.data;
+};

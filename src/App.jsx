@@ -35,6 +35,7 @@ import AdminSessions from "./components/Admin pages/AdminSessions";
 import AdminSwapRequests from "./components/Admin pages/AdminSwapRequests";
 import AdminNotifications from "./components/Admin pages/AdminNotifications";
 import AdminUsers from "./components/Admin pages/AdminUsers";
+import AdminReports from "./components/Admin pages/AdminReports";
 import AdminDashboard from "./components/dashboard/AdminDashboard";
 
 function App() {
@@ -94,6 +95,7 @@ function App() {
                     <Route path="/admin/sessions" element={<AdminSessions />} />
                     <Route path="/admin/notifications" element={<AdminNotifications />} />
                     <Route path="/admin/users" element={<AdminUsers />} />
+                    <Route path="/admin/reports" element={<AdminReports />} />
                     <Route path="/admin/profile/:userId" element={<UserProfile />} />
                 </Route>
 

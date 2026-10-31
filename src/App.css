@@ -3503,7 +3503,8 @@ body {
 }
 
 .edit-form-group input,
-.edit-form-group textarea {
+.edit-form-group textarea,
+.edit-form-group select {
     width: 100%;
     padding: 13px 14px;
     border: 1px solid #dfe2ea;
@@ -3527,7 +3528,8 @@ body {
 }
 
 .edit-form-group input:focus,
-.edit-form-group textarea:focus {
+.edit-form-group textarea:focus,
+.edit-form-group select:focus {
     border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(83, 56, 245, 0.1);
 }
@@ -6994,6 +6996,407 @@ body {
     background: transparent;
     cursor: pointer;
     font-size: 22px;
+}
+
+/* ========================= MODERATION & REPORTS ======================== */
+
+.session-status.completion_requested {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.session-status.completion_disputed {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.session-completion-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 12px 75px;
+    padding: 11px 13px;
+    border-radius: 9px;
+    background: #fffbeb;
+    color: #92400e;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.session-completion-note.disputed {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.session-dispute-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 13px;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.session-dispute-btn:hover:not(:disabled) {
+    background: #fee2e2;
+}
+
+.session-complete-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.session-completion-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 20px;
+    padding: 18px;
+    border: 1px solid #e9e5ff;
+    border-radius: 12px;
+    background: #faf9ff;
+}
+
+.session-completion-panel.disputed {
+    border-color: #fecaca;
+    background: #fff7f7;
+}
+
+.session-completion-panel h3 {
+    margin: 0 0 5px;
+    color: var(--text-primary);
+    font-size: 15px;
+}
+
+.session-completion-panel p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.session-completion-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.report-user-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 8px 12px;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #fff;
+    color: #b91c1c;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.report-user-btn:hover {
+    background: #fef2f2;
+}
+
+.admin-table-tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.admin-table-tools select,
+.report-dialog select {
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text-primary);
+    font-size: 13px;
+}
+
+.admin-table-message,
+.admin-empty-state {
+    padding: 28px;
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+.admin-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.admin-empty-state p {
+    margin: 0;
+}
+
+.admin-user-link {
+    color: #5b4fd6;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.admin-user-link:hover {
+    text-decoration: underline;
+}
+
+.admin-modal-wide {
+    max-width: 760px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+}
+
+.admin-detail-section {
+    padding: 0 24px 20px;
+}
+
+.admin-detail-section h4 {
+    margin: 0 0 10px;
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+.admin-detail-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.admin-detail-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #fafafa;
+}
+
+.admin-detail-list strong {
+    color: var(--text-primary);
+    font-size: 13px;
+}
+
+.admin-detail-list p,
+.admin-detail-list span {
+    margin: 3px 0 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.admin-muted {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.admin-reason-tag {
+    flex-shrink: 0;
+    padding: 4px 8px;
+    border-radius: 20px;
+    background: #f1f1f1;
+    color: #555;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.tone-warning {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.tone-info {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.tone-success {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.tone-danger {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.tone-neutral {
+    background: #f1f1f1;
+    color: #555;
+}
+
+.admin-status.active {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.admin-status.suspended {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.admin-status.banned {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.admin-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 18px 24px 24px;
+    border-top: 1px solid #f0f0f0;
+}
+
+.admin-primary-btn,
+.admin-secondary-btn,
+.admin-danger-btn {
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.admin-primary-btn {
+    background: #5b4fd6;
+    color: #fff;
+}
+
+.admin-primary-btn:hover:not(:disabled) {
+    background: #4d42c0;
+}
+
+.admin-secondary-btn {
+    background: #fff;
+    border-color: var(--border);
+    color: var(--text-primary);
+}
+
+.admin-secondary-btn:hover:not(:disabled) {
+    background: #f7f7fb;
+}
+
+.admin-danger-btn {
+    background: #dc2626;
+    color: #fff;
+}
+
+.admin-danger-btn:hover:not(:disabled) {
+    background: #b91c1c;
+}
+
+.admin-primary-btn:disabled,
+.admin-secondary-btn:disabled,
+.admin-danger-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.report-dialog form {
+    padding: 22px 24px;
+}
+
+.report-dialog-intro,
+.report-dialog .report-summary {
+    margin: 0 0 16px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.report-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px 24px 0;
+}
+
+.report-summary p {
+    margin: 0;
+}
+
+.report-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 6px;
+}
+
+.admin-closed-note {
+    margin: 0 24px 24px;
+    padding: 14px;
+    border-radius: 9px;
+    background: #f7f7fb;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.admin-closed-note p {
+    margin: 0 0 6px;
+}
+
+.admin-closed-note p:last-child {
+    margin-bottom: 0;
+}
+
+.notification-card.clickable {
+    cursor: pointer;
+}
+
+.notification-card.clickable:hover {
+    border-color: #d8d2ff;
+    background: #fbfaff;
+}
+
+.notification-card.clickable:focus-visible {
+    outline: 2px solid #5b4fd6;
+    outline-offset: 2px;
+}
+
+.field-hint {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+@media (max-width: 760px) {
+    .session-completion-panel {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .session-completion-note {
+        margin-left: 0;
+    }
+
+    .admin-table-tools {
+        width: 100%;
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .admin-table-tools select,
+    .admin-table-tools .admin-search {
+        width: 100%;
+    }
 }
 
 

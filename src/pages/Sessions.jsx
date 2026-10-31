@@ -9,17 +9,22 @@ import "../App.css";
 import SessionList from "../components/sessions/SessionList";
 import SessionForm from "../components/sessions/SessionForm";
 import { AuthContext } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import {
     getMySessions,
     createSession,
     acceptSession,
     cancelSession,
-    completeSession
+    completeSession,
+    confirmCompletion,
+    disputeCompletion
 } from "../services/sessionService";
 import { getMyConversations } from "../services/conversationService";
+import { getErrorMessage } from "../utils/format";
 
 function Sessions() {
     const { user } = useContext(AuthContext);
+    const toast = useToast();
 
     const [sessions, setSessions] = useState([]);
     const [conversations, setConversations] = useState([]);
@@ -59,7 +64,9 @@ function Sessions() {
     const upcomingSessions = sessions.filter(
         (session) =>
             session.status === "PROPOSED" ||
-            session.status === "CONFIRMED"
+            session.status === "CONFIRMED" ||
+            session.status === "COMPLETION_REQUESTED" ||
+            session.status === "COMPLETION_DISPUTED"
     );
 
     const completedSessions = sessions.filter(
@@ -105,14 +112,21 @@ function Sessions() {
         };
     });
 
+    const updateSession = (session) => {
+        setSessions((prev) =>
+            prev.map((item) => (item.id === session.id ? session : item))
+        );
+    };
+
     const handleSchedule = async (data) => {
         try {
             const session = await createSession(data, user.id);
 
             setSessions((prev) => [...prev, session]);
             setShowForm(false);
+            toast.success("Session scheduled.");
         } catch (error) {
-            console.error(error);
+            toast.error(getErrorMessage(error, "Could not schedule the session."));
         }
     };
 
@@ -120,27 +134,23 @@ function Sessions() {
         try {
             const session = await acceptSession(id, user.id);
 
-            setSessions((prev) =>
-                prev.map((item) =>
-                    item.id === id ? session : item
-                )
-            );
+            updateSession(session);
+            toast.success("Session accepted.");
         } catch (error) {
-            console.error(error);
+            toast.error(getErrorMessage(error, "Could not accept the session."));
         }
     };
 
     const handleCancel = async (id) => {
+        if (!window.confirm("Cancel this session?")) return;
+
         try {
             const session = await cancelSession(id, user.id);
 
-            setSessions((prev) =>
-                prev.map((item) =>
-                    item.id === id ? session : item
-                )
-            );
+            updateSession(session);
+            toast.success("Session cancelled.");
         } catch (error) {
-            console.error(error);
+            toast.error(getErrorMessage(error, "Could not cancel the session."));
         }
     };
 
@@ -148,13 +158,40 @@ function Sessions() {
         try {
             const session = await completeSession(id, user.id);
 
-            setSessions((prev) =>
-                prev.map((item) =>
-                    item.id === id ? session : item
-                )
-            );
+            updateSession(session);
+            toast.success("Completion requested. The other participant must confirm.");
         } catch (error) {
-            console.error(error);
+            toast.error(getErrorMessage(error, "Could not request completion."));
+        }
+    };
+
+    const handleConfirm = async (id) => {
+        try {
+            const session = await confirmCompletion(id, user.id);
+
+            updateSession(session);
+            toast.success("Session marked as completed.");
+        } catch (error) {
+            toast.error(getErrorMessage(error, "Could not confirm completion."));
+        }
+    };
+
+    const handleDispute = async (id) => {
+        if (
+            !window.confirm(
+                "Dispute this completion request? The session will stay open."
+            )
+        ) {
+            return;
+        }
+
+        try {
+            const session = await disputeCompletion(id, user.id);
+
+            updateSession(session);
+            toast.info("Completion disputed. The session was not marked as completed.");
+        } catch (error) {
+            toast.error(getErrorMessage(error, "Could not dispute completion."));
         }
     };
 
@@ -280,9 +317,12 @@ function Sessions() {
 
                 <SessionList
                     sessions={enrichedSessions}
+                    currentUserId={user?.id}
                     onAccept={handleAccept}
                     onCancel={handleCancel}
                     onComplete={handleComplete}
+                    onConfirm={handleConfirm}
+                    onDispute={handleDispute}
                 />
             </div>
         </div>

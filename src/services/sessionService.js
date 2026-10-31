@@ -24,6 +24,20 @@ export const completeSession = async (sessionId, userId) => {
     const response = await api.put(`/sessions/${sessionId}/complete/${userId}`);
     return response.data;
 };
+
+export const confirmCompletion = async (sessionId, userId) => {
+    const response = await api.put(
+        `/sessions/${sessionId}/confirm-completion/${userId}`
+    );
+    return response.data;
+};
+
+export const disputeCompletion = async (sessionId, userId) => {
+    const response = await api.put(
+        `/sessions/${sessionId}/dispute-completion/${userId}`
+    );
+    return response.data;
+};
 export const getSessionById = async (sessionId) => {
     const response = await api.get(`/sessions/${sessionId}`);
     return response.data;

@@ -5,6 +5,7 @@ import {
     Bell,
     CalendarDays,
     Compass,
+    Flag,
     LayoutDashboard,
     LogOut,
     MessageSquare,
@@ -95,6 +96,12 @@ export default function Sidebar({ open, onClose }) {
                                     <NavLink to="/admin/users" onClick={onClose}>
                                         <Users />
                                         <span>Users</span>
+                                    </NavLink>
+                                </li>
+                                <li>
+                                    <NavLink to="/admin/reports" onClick={onClose}>
+                                        <Flag />
+                                        <span>Reports</span>
                                     </NavLink>
                                 </li>
                                 <li>

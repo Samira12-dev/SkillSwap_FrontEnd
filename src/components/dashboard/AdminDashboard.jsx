@@ -200,6 +200,24 @@ function AdminDashboard() {
                             <span className="admin-action-arrow">→</span>
                         </Link>
 
+                        <Link to="/admin/reports" className="admin-action">
+                            <span className="admin-action-icon yellow">⚑</span>
+                            <div>
+                                <strong>Moderation Reports</strong>
+                                <span>Review user reports</span>
+                            </div>
+                            <span className="admin-action-arrow">→</span>
+                        </Link>
+
+                        <Link to="/admin/users" className="admin-action">
+                            <span className="admin-action-icon purple">👤</span>
+                            <div>
+                                <strong>User Management</strong>
+                                <span>Suspend or ban accounts</span>
+                            </div>
+                            <span className="admin-action-arrow">→</span>
+                        </Link>
+
                     </div>
                 </div>
 

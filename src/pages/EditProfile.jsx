@@ -21,6 +21,7 @@ function EditProfile() {
         firstName: "",
         lastName: "",
         email: "",
+        phone: "",
         city: "",
         bio: ""
     });
@@ -38,6 +39,7 @@ function EditProfile() {
             firstName: user.firstName || "",
             lastName: user.lastName || "",
             email: user.email || "",
+            phone: user.phone || "",
             city: user.city || "",
             bio: user.bio || ""
         });
@@ -198,6 +200,21 @@ function EditProfile() {
                                         onChange={handleChange}
                                         required
                                     />
+                                </div>
+
+                                <div className="edit-form-group full-width">
+                                    <label>Phone number</label>
+                                    <input
+                                        type="tel"
+                                        name="phone"
+                                        value={formData.phone}
+                                        onChange={handleChange}
+                                        maxLength={30}
+                                        placeholder="+212 6 12 34 56 78"
+                                    />
+                                    <span className="edit-field-count">
+                                        Optional. Must be unique if provided.
+                                    </span>
                                 </div>
 
                                 <div className="edit-form-group full-width">

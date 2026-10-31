@@ -4,9 +4,12 @@ import "../../App.css";
 
 function SessionList({
     sessions,
+    currentUserId,
     onAccept,
     onCancel,
-    onComplete
+    onComplete,
+    onConfirm,
+    onDispute
 }) {
     if (!sessions || sessions.length === 0) {
         return (
@@ -28,9 +31,12 @@ function SessionList({
                 <SessionCard
                     key={session.id}
                     session={session}
+                    currentUserId={currentUserId}
                     onAccept={onAccept}
                     onCancel={onCancel}
                     onComplete={onComplete}
+                    onConfirm={onConfirm}
+                    onDispute={onDispute}
                 />
             ))}
         </div>

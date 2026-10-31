@@ -1,28 +1,33 @@
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
     MdArrowBack,
     MdLocationOn,
     MdStar,
     MdEmail,
-    MdSchool
+    MdSchool,
+    MdFlag
 } from "react-icons/md";
 import { getUserById } from "../services/userService";
 import { getUserProfileSkills } from "../services/skillService";
 import { getReviewsByUser, getAverageRating } from "../services/reviewService";
 import ReviewList from "../components/reviews/ReviewList";
+import ReportUserDialog from "../components/reports/ReportUserDialog";
 import Avatar from "../components/ui/Avatar";
+import { AuthContext } from "../context/AuthContext";
 import "../App.css";
 
 function UserProfile() {
     const { userId } = useParams();
+    const { user: currentUser } = useContext(AuthContext);
 
     const [user, setUser] = useState(null);
     const [skills, setSkills] = useState([]);
     const [reviews, setReviews] = useState([]);
     const [averageRating, setAverageRating] = useState(0);
     const [loading, setLoading] = useState(true);
+    const [showReportDialog, setShowReportDialog] = useState(false);
 
     useEffect(() => {
         const loadProfile = async () => {
@@ -98,6 +103,19 @@ function UserProfile() {
                             <MdStar />
                             <span>{averageRating.toFixed(1)} ({reviews.length} reviews)</span>
                         </div>
+
+                        {currentUser?.id &&
+                            currentUser.role !== "ADMIN" &&
+                            String(currentUser.id) !== String(user.id) && (
+                                <button
+                                    type="button"
+                                    className="report-user-btn"
+                                    onClick={() => setShowReportDialog(true)}
+                                >
+                                    <MdFlag />
+                                    Report user
+                                </button>
+                            )}
                     </div>
                 </div>
 
@@ -201,6 +219,13 @@ function UserProfile() {
                     <ReviewList reviews={reviews} />
                 </div>
             </div>
+
+            {showReportDialog && (
+                <ReportUserDialog
+                    user={user}
+                    onClose={() => setShowReportDialog(false)}
+                />
+            )}
         </div>
     );
 }

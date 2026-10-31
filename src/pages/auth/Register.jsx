@@ -13,6 +13,10 @@ const schema = yup.object({
     firstName: yup.string().required("First name is required"),
     lastName: yup.string().required("Last name is required"),
     email: yup.string().email("Invalid email").required("Email is required"),
+    phone: yup
+        .string()
+        .trim()
+        .max(30, "Phone must not exceed 30 characters"),
     password: yup.string().min(8, "Password must contain at least 8 characters").required("Password is required"),
     city: yup.string().required("City is required"),
     bio: yup.string().max(1000, "Bio must not exceed 1000 characters"),
@@ -35,6 +39,7 @@ function Register() {
             firstName: "",
             lastName: "",
             email: "",
+            phone: "",
             password: "",
             city: "",
             bio: "",
@@ -155,6 +160,27 @@ function Register() {
                                     {errors.email.message}
                                 </p>
                             )}
+                        </div>
+
+                        <div className="form-group">
+                            <label>Phone number</label>
+
+                            <input
+                                type="tel"
+                                placeholder="+212 6 12 34 56 78"
+                                {...register("phone")}
+                            />
+
+                            {errors.phone && (
+                                <p className="error-message">
+                                    {errors.phone.message}
+                                </p>
+                            )}
+
+                            <p className="field-hint">
+                                Optional. A verified phone number helps prevent
+                                ban evasion.
+                            </p>
                         </div>
 
                         <div className="form-group">
