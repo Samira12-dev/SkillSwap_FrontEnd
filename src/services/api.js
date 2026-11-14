@@ -67,7 +67,10 @@ api.interceptors.response.use(
                         error.config?.url
                     );
 
-                    if (navigate) {
+                    if (
+                        error.response.data?.code !== "EMAIL_NOT_VERIFIED"
+                        && navigate
+                    ) {
                         navigate("/access-denied");
                     }
                     break;

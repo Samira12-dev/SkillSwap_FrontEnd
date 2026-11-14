@@ -11,6 +11,21 @@ export const login = async (data) => {
     return response.data;
 };
 
+export const logout = async () => {
+    const response = await api.post("/auth/logout");
+    return response.data;
+};
+
+export const verifyEmail = async (token) => {
+    const response = await api.post("/auth/verify-email", { token });
+    return response.data;
+};
+
+export const resendVerification = async (email) => {
+    const response = await api.post("/auth/resend-verification", { email });
+    return response.data;
+};
+
 export const getUser = () => {
     try {
         const user = localStorage.getItem("user");

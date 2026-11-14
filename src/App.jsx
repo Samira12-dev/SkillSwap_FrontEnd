@@ -8,6 +8,7 @@ import "./styles/design-system.css";
 import Register from "./pages/auth/Register";
 import Home from "./pages/Home";
 import Login from "./pages/auth/Login";
+import VerifyEmail from "./pages/auth/VerifyEmail";
 
 import LayoutPublic from "./layouts/LayoutPublic";
 import LayoutPrivate from "./layouts/LayoutPrivate";
@@ -52,6 +53,7 @@ function App() {
                 <Route path="/" element={<Home />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
+                <Route path="/verify-email" element={<VerifyEmail />} />
                 <Route path="/access-denied" element={<AccessDenied />} />
                 <Route path="*" element={<NotFound />} />
             </Route>

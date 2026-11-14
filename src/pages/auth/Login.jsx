@@ -1,10 +1,9 @@
 
 import { MdSwapHoriz, MdArrowBack, MdArrowForward } from "react-icons/md";
 import "../../App.css";
-import { useState, useContext } from "react";
+import { useState, useContext, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { jwtDecode } from "jwt-decode";
-import { login } from "../../services/authService";
+import { login, resendVerification } from "../../services/authService";
 import { AuthContext } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { getErrorMessage } from "../../utils/format";
@@ -17,6 +16,9 @@ function Login() {
 
     const [formError, setFormError] = useState("");
     const [submitting, setSubmitting] = useState(false);
+    const [needsVerification, setNeedsVerification] = useState(false);
+    const [resending, setResending] = useState(false);
+    const resendInFlight = useRef(false);
     const [formData, setFormData] = useState({
         email: "",
         password: ""
@@ -32,27 +34,56 @@ function Login() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setFormError("");
+        setNeedsVerification(false);
         setSubmitting(true);
 
         try {
             const data = await login(formData);
-
-            authLogin(data.token);
-
-            const decodedToken = jwtDecode(data.token);
+            const decodedToken = authLogin(data?.token);
 
             toast.success("Welcome back.");
             navigate(decodedToken.role === "ADMIN" ? "/admin" : "/dashboard");
         } catch (error) {
-            const message = getErrorMessage(
-                error,
-                "We could not sign you in. Check your email and password."
-            );
+            const emailNotVerified =
+                error.response?.data?.code === "EMAIL_NOT_VERIFIED";
+            const message = emailNotVerified
+                ? "Your email address is not verified yet. Verify it using the link we sent, or request a new verification email."
+                : getErrorMessage(
+                    error,
+                    "We could not sign you in. Check your email and password."
+                );
 
             setFormError(message);
+            setNeedsVerification(emailNotVerified);
             toast.error(message);
         } finally {
             setSubmitting(false);
+        }
+    };
+
+    const handleResendVerification = async () => {
+        if (resendInFlight.current || !formData.email.trim()) {
+            return;
+        }
+
+        resendInFlight.current = true;
+        setResending(true);
+
+        try {
+            await resendVerification(formData.email.trim());
+            toast.success(
+                "If this account needs verification, a new email has been sent."
+            );
+        } catch (error) {
+            toast.error(
+                getErrorMessage(
+                    error,
+                    "We could not resend the verification email."
+                )
+            );
+        } finally {
+            resendInFlight.current = false;
+            setResending(false);
         }
     };
 
@@ -119,6 +150,19 @@ function Login() {
                             </p>
                         )}
 
+                        {needsVerification && (
+                            <button
+                                type="button"
+                                className="login-btn"
+                                onClick={handleResendVerification}
+                                disabled={resending}
+                            >
+                                {resending
+                                    ? "Sending…"
+                                    : "Resend verification email"}
+                            </button>
+                        )}
+
                         <div className="login-actions">
                             <Link to="/" className="login-back-btn">
                                 <MdArrowBack />
@@ -145,4 +189,3 @@ function Login() {
 }
 
 export default Login;
-

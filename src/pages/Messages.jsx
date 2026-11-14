@@ -121,8 +121,13 @@ function Messages() {
     useEffect(() => {
         if (!selectedConversation || !user?.id) return;
 
+        const token = localStorage.getItem("token");
+
         const client = new Client({
-            brokerURL: "ws://localhost:8080/ws",
+            brokerURL: import.meta.env.VITE_WS_URL || "ws://localhost:8080/ws",
+            connectHeaders: token
+                ? { Authorization: `Bearer ${token}` }
+                : {},
             reconnectDelay: 5000
         });
 
@@ -194,7 +199,7 @@ function Messages() {
         if (!stompClient.current?.connected) return;
 
         stompClient.current.publish({
-            destination: `/app/chat/${selectedConversation.id}/${user.id}`,
+            destination: `/app/chat/${selectedConversation.id}`,
             body: JSON.stringify({
                 content: message
             })

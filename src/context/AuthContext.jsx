@@ -2,21 +2,37 @@ import { createContext, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 import { getUserById } from "../services/userService";
+import { logout as requestLogout } from "../services/authService";
 
 export const AuthContext = createContext();
 
 const getUserFromToken = (decodedToken) => ({
     id: decodedToken.id,
-    firstName: decodedToken.firstName,
-    lastName: decodedToken.lastName,
-    email: decodedToken.email,
-    city: decodedToken.city,
-    photo: decodedToken.photo,
-    bio: decodedToken.bio,
-    rating: decodedToken.rating,
-    createdAt: decodedToken.createdAt,
     role: decodedToken.role
 });
+
+const decodeValidToken = (token) => {
+    if (typeof token !== "string" || !token.trim()) {
+        return null;
+    }
+
+    try {
+        const decodedToken = jwtDecode(token);
+
+        if (
+            !decodedToken.id
+            || !["USER", "ADMIN"].includes(decodedToken.role)
+            || !Number.isFinite(decodedToken.exp)
+            || decodedToken.exp * 1000 <= Date.now()
+        ) {
+            return null;
+        }
+
+        return decodedToken;
+    } catch {
+        return null;
+    }
+};
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(() => {
@@ -26,22 +42,13 @@ export const AuthProvider = ({ children }) => {
             return null;
         }
 
-        try {
-            const decodedToken = jwtDecode(token);
-
-            if (
-                decodedToken.exp &&
-                decodedToken.exp * 1000 <= Date.now()
-            ) {
-                localStorage.removeItem("token");
-                return null;
-            }
-
-            return getUserFromToken(decodedToken);
-        } catch {
+        const decodedToken = decodeValidToken(token);
+        if (!decodedToken) {
             localStorage.removeItem("token");
             return null;
         }
+
+        return getUserFromToken(decodedToken);
     });
 
     const [unreadMessages, setUnreadMessages] = useState(0);
@@ -56,8 +63,13 @@ export const AuthProvider = ({ children }) => {
         }
     }, []);
 
-    const logout = useCallback(() => {
+    const logout = useCallback(({ revoke = true } = {}) => {
         clearLogoutTimer();
+
+        if (revoke && localStorage.getItem("token")) {
+            requestLogout().catch(() => {});
+        }
+
         localStorage.removeItem("token");
         setUser(null);
         setUnreadMessages(0);
@@ -65,36 +77,22 @@ export const AuthProvider = ({ children }) => {
     }, [clearLogoutTimer, navigate]);
 
     const updateUserFromToken = useCallback((token) => {
-        try {
-            const decodedToken = jwtDecode(token);
-
-            if (
-                decodedToken.exp &&
-                decodedToken.exp * 1000 <= Date.now()
-            ) {
-                logout();
-                return null;
-            }
-
-            setUser(getUserFromToken(decodedToken));
-
-            if (decodedToken.exp) {
-                const expiresInMs =
-                    decodedToken.exp * 1000 - Date.now();
-
-                clearLogoutTimer();
-
-                logoutTimerRef.current = setTimeout(() => {
-                    logout();
-                }, expiresInMs);
-            }
-
-            return decodedToken;
-        } catch {
+        const decodedToken = decodeValidToken(token);
+        if (!decodedToken) {
             localStorage.removeItem("token");
             setUser(null);
             return null;
         }
+
+        setUser(getUserFromToken(decodedToken));
+
+        const expiresInMs = decodedToken.exp * 1000 - Date.now();
+        clearLogoutTimer();
+        logoutTimerRef.current = setTimeout(() => {
+            logout({ revoke: false });
+        }, expiresInMs);
+
+        return decodedToken;
     }, [clearLogoutTimer, logout]);
 
     const refreshUser = useCallback(async (userId) => {
@@ -124,8 +122,24 @@ export const AuthProvider = ({ children }) => {
     }, [clearLogoutTimer, refreshUser, updateUserFromToken]);
 
     const login = (token) => {
+        const decodedToken = decodeValidToken(token);
+        if (!decodedToken) {
+            throw new Error("The server did not return a valid sign-in token.");
+        }
+
         localStorage.setItem("token", token);
-        updateUserFromToken(token);
+        setUser(getUserFromToken(decodedToken));
+        clearLogoutTimer();
+        const expiresInMs = decodedToken.exp * 1000 - Date.now();
+        logoutTimerRef.current = setTimeout(() => {
+            logout({ revoke: false });
+        }, expiresInMs);
+
+        if (decodedToken?.id) {
+            refreshUser(decodedToken.id).catch(() => {});
+        }
+
+        return decodedToken;
     };
 
     const updateUser = (updatedFields) => {

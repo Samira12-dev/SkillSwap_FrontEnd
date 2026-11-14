@@ -53,7 +53,7 @@ function Register() {
 
         try {
             await registerUser(data);
-            toast.success("Account created. You can sign in now.");
+            toast.success("Account created. Check your email to verify your address before signing in.");
             navigate("/login");
         } catch (error) {
             const message = getErrorMessage(
@@ -167,7 +167,7 @@ function Register() {
 
                             <input
                                 type="tel"
-                                placeholder="+212 6 12 34 56 78"
+                                placeholder="+212 6 00 00 00 00"
                                 {...register("phone")}
                             />
 
@@ -210,7 +210,7 @@ function Register() {
 
                             <input
                                 type="text"
-                                placeholder="Beni Mellal"
+                                placeholder="NYC"
                                 {...register("city")}
                             />
 

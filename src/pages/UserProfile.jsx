@@ -132,13 +132,15 @@ function UserProfile() {
                     <h3>Contact & Information</h3>
 
                     <div className="user-profile-details">
-                        <div>
-                            <span>Email</span>
-                            <p>
-                                <MdEmail />
-                                {user.email || "-"}
-                            </p>
-                        </div>
+                        {user.email && (
+                            <div>
+                                <span>Email</span>
+                                <p>
+                                    <MdEmail />
+                                    {user.email}
+                                </p>
+                            </div>
+                        )}
 
                         <div>
                             <span>Member since</span>
