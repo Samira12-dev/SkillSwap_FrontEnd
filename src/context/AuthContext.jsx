@@ -66,14 +66,21 @@ export const AuthProvider = ({ children }) => {
     const logout = useCallback(({ revoke = true } = {}) => {
         clearLogoutTimer();
 
-        if (revoke && localStorage.getItem("token")) {
-            requestLogout().catch(() => {});
+        const token = localStorage.getItem("token");
+        if (revoke && token) {
+            requestLogout(token).catch((error) => {
+                console.error(
+                    "Server-side logout failed.",
+                    error.response?.status ?? error.message
+                );
+            });
         }
 
         localStorage.removeItem("token");
+        localStorage.removeItem("user");
         setUser(null);
         setUnreadMessages(0);
-        navigate("/login");
+        navigate("/login", { replace: true });
     }, [clearLogoutTimer, navigate]);
 
     const updateUserFromToken = useCallback((token) => {

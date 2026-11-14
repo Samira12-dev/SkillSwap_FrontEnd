@@ -11,8 +11,12 @@ export const login = async (data) => {
     return response.data;
 };
 
-export const logout = async () => {
-    const response = await api.post("/auth/logout");
+export const logout = async (token) => {
+    const response = await api.post("/auth/logout", null, {
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    });
     return response.data;
 };
 

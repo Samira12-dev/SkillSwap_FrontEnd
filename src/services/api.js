@@ -48,6 +48,9 @@ api.interceptors.response.use(
         if (error.response) {
             const requestUrl = error.config?.url || "";
             const isAuthRequest = requestUrl.startsWith("/auth/");
+            const isLogoutRequest = requestUrl
+                .replace(/\/+$/, "")
+                .endsWith("/auth/logout");
 
             switch (error.response.status) {
 
@@ -69,6 +72,7 @@ api.interceptors.response.use(
 
                     if (
                         error.response.data?.code !== "EMAIL_NOT_VERIFIED"
+                        && !isLogoutRequest
                         && navigate
                     ) {
                         navigate("/access-denied");
