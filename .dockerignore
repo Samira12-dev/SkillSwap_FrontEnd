@@ -1,0 +1,14 @@
+.git
+.gitignore
+.env
+.env.*
+*.env
+.qa-secrets
+qa-secrets
+node_modules
+dist
+build
+coverage
+*.md
+.DS_Store
+npm-debug.log*
