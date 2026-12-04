@@ -1,0 +1,15 @@
+# QA-only variant of the frontend Dockerfile. Do not modify the development Dockerfile.
+# Node pinned 2026-12-01 to the Docker Hub linux/amd64 manifest for node:20.20.2.
+FROM node:20.20.2@sha256:cacf10e99285cbbc891452e31249c1b5ec3ba225f40028fae946b75aeaf1b66a
+
+WORKDIR /app
+
+COPY package*.json ./
+
+RUN npm install
+
+COPY . .
+
+EXPOSE 5173
+
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
