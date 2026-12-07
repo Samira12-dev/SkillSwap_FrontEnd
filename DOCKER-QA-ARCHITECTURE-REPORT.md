@@ -20,6 +20,9 @@
 
 ## Current Architecture
 
+
+
+
 ```mermaid
 flowchart LR
     Browser[Browser] -->|HTTP :5173| Frontend[Frontend container: Vite]
