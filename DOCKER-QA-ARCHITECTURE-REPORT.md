@@ -67,7 +67,7 @@ flowchart LR
 
 For network isolation, create two new QA-only internal networks. The data network attaches only MySQL, the app, and the opt-in migrator; the app network attaches frontend, app, and Mailpit. Publish only frontend, backend, and Mailpit UI ports on loopback; MySQL remains unpublished. This limits ordinary SQL connectivity to the QA app and migrator and denies normal container egress. It is not a boundary against host/Docker administrators. The host browser opens `http://localhost:5174`; frontend API/upload requests proxy to `http://app:8080`; browser WebSocket connects to `ws://localhost:8081/ws`; Mailpit UI is at `http://localhost:8026`.
 
-**MySQL account Host matching:** Do not use the literal service names `app`/`migrate` as MySQL account hosts: MySQL matches the client's source host/IP, which on a user-defined Compose bridge is the connecting container address, not the DNS destination name. Do not use `%`; MySQL 8.0.35 deprecates wildcard matching. Reserve a dedicated data-network subnet, proposed as `172.30.240.0/24` subject to a pre-creation route/subnet conflict check, and set both service accounts' Host to the matching MySQL 8 netmask form `'172.30.240.0/255.255.255.0'`. This accepts TCP clients from that isolated subnet; network membership plus no published DB port restricts it to the three attached QA services, while table/schema grants restrict each account further. The subnet must be explicit in Compose and verified not to overlap existing host/Docker routes before creation. If that cannot be established, stop; do not broaden account Host to `%`.
+**MySQL account Host matching:** Do not use the literal service names `app`/`migrate` as MySQL account hosts: MySQL matches the client's source host/IP, which on a user-defined Compose bridge is the connecting container address, not the DNS destination name. Do not use `%`; MySQL 8.0.35 deprecates wildcard matching. Reserve a dedicated data-network subnet, approved as `172.16.250.0/24` after 2026-12-07 read-only inspection (no overlap with inspected host routes or existing Docker networks; outside Docker built-in default pools), and set both service accounts' Host to the matching MySQL 8 netmask form `'172.16.250.0/255.255.255.0'`. This accepts TCP clients from that isolated subnet; network membership plus no published DB port restricts it to the three attached QA services, while table/schema grants restrict each account further. The subnet must be explicit in Compose and re-verified for route/subnet overlap immediately before creation. If overlap appears, stop; do not broaden account Host to `%`.
 
 ### Runtime Database Privilege Matrix
 
@@ -152,21 +152,21 @@ WHERE t1.id > t2.id
 
 ### Staged SQL Provisioning Design
 
-All statements below are design requirements, not executed SQL. The image's initialization administrator/root is used only for the fresh QA datadir and approved grant stages. Service accounts have no global grants, roles, `GRANT OPTION`, or privileges on any schema other than explicitly listed `skillswap_qa_db` objects. The SQL uses MySQL's IPv4 network/netmask Host form `172.30.240.0/255.255.255.0`; this must exactly match the reserved Compose `qa-data` subnet. Check for route/subnet overlap before creating any resources; do not silently substitute `%`.
+All statements below are design requirements, not executed SQL. The image's initialization administrator/root is used only for the fresh QA datadir and approved grant stages. Service accounts have no global grants, roles, `GRANT OPTION`, or privileges on any schema other than explicitly listed `skillswap_qa_db` objects. The SQL uses MySQL's IPv4 network/netmask Host form `172.16.250.0/255.255.255.0`; this must exactly match the reserved Compose `qa-data` subnet. Re-check for route/subnet overlap before creating any resources; do not silently substitute `%`.
 
 | Stage | Executor and timing | Exact SQL effect / scope | Privileges and secret handling |
 |---|---|---|---|
 | 1. Initial bootstrap | MySQL initialization administrator, during first initialization of a fresh QA datadir only | Create `qa_migrator` and `qa_app`; create the exact Flyway 10.20.1 history table and success index from source; grant migration DDL and history-only DML | Initialization administrator needs account-creation and grant authority (`CREATE USER`, schema/table grant authority including `GRANT OPTION`); use image initialization root only here. `qa_migrator`: `CREATE, ALTER, INDEX, REFERENCES` on `skillswap_qa_db.*`; `SELECT, INSERT, UPDATE` only on `skillswap_qa_db.flyway_schema_history`. `qa_app`: no grants. Rendered account SQL contains generated passwords and is secret; template has placeholders only. No `MYSQL_USER` convenience account. |
 | 2. Post-V3 migration transition | Controlled QA provisioning administrator, after V1-V3 succeed and before V4 | Grant `SELECT, DELETE` on existing `skill_details` and `reviews` only; no history grant change | Administrator needs grant authority. DML scope is limited to the two V4 tables. SQL contains no passwords. Then run V4-V11 with the one-shot migrator. |
 | 3. Post-migration runtime grants | Controlled QA provisioning administrator, only after V4-V11 all succeed | Apply table-by-table `GRANT` statements for `qa_app` based on the runtime matrix; only existing application tables | Administrator needs grant authority. Only operations marked Required in the matrix. Explicitly no grant on `flyway_schema_history`, no schema-wide DML, and no DDL. SQL contains no passwords. |
-| 4. Final migrator lock/revoke | Controlled QA provisioning administrator, after migration and grant verification but before app start | `REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'qa_migrator'@'172.30.240.0/255.255.255.0'; ALTER USER 'qa_migrator'@'172.30.240.0/255.255.255.0' ACCOUNT LOCK;` | Administrator needs authority to revoke grants and alter the account. Removes migration grants and prevents later login. SQL contains no passwords. Verify migration grants before locking and verify final locked account grants as the provisioning administrator. |
+| 4. Final migrator lock/revoke | Controlled QA provisioning administrator, after migration and grant verification but before app start | `REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'qa_migrator'@'172.16.250.0/255.255.255.0'; ALTER USER 'qa_migrator'@'172.16.250.0/255.255.255.0' ACCOUNT LOCK;` | Administrator needs authority to revoke grants and alter the account. Removes migration grants and prevents later login. SQL contains no passwords. Verify migration grants before locking and verify final locked account grants as the provisioning administrator. |
 
 **Stage 1 SQL shape (placeholders only; not executable until host and secrets are safely substituted):**
 
 ```sql
-CREATE USER 'qa_migrator'@'172.30.240.0/255.255.255.0' IDENTIFIED BY '<generated-migrator-secret>';
-CREATE USER 'qa_app'@'172.30.240.0/255.255.255.0' IDENTIFIED BY '<generated-runtime-secret>';
-GRANT CREATE, ALTER, INDEX, REFERENCES ON skillswap_qa_db.* TO 'qa_migrator'@'172.30.240.0/255.255.255.0';
+CREATE USER 'qa_migrator'@'172.16.250.0/255.255.255.0' IDENTIFIED BY '<generated-migrator-secret>';
+CREATE USER 'qa_app'@'172.16.250.0/255.255.255.0' IDENTIFIED BY '<generated-runtime-secret>';
+GRANT CREATE, ALTER, INDEX, REFERENCES ON skillswap_qa_db.* TO 'qa_migrator'@'172.16.250.0/255.255.255.0';
 CREATE TABLE skillswap_qa_db.flyway_schema_history (
     installed_rank INT NOT NULL,
     version VARCHAR(50),
@@ -183,7 +183,7 @@ CREATE TABLE skillswap_qa_db.flyway_schema_history (
 CREATE INDEX flyway_schema_history_s_idx
     ON skillswap_qa_db.flyway_schema_history (success);
 GRANT SELECT, INSERT, UPDATE ON skillswap_qa_db.flyway_schema_history
-    TO 'qa_migrator'@'172.30.240.0/255.255.255.0';
+    TO 'qa_migrator'@'172.16.250.0/255.255.255.0';
 ```
 
 The initializer creates the QA schema before this script. `qa_app` receives no `GRANT` at initialization. The quoted placeholders are explanatory, not literal SQL values. The SQL bootstrap artifact is secret-bearing only after rendering; do not print it.
@@ -193,25 +193,25 @@ The initializer creates the QA schema before this script. `qa_app` receives no `
 **Stage 2 SQL after V1-V3:**
 
 ```sql
-GRANT SELECT, DELETE ON skillswap_qa_db.skill_details TO 'qa_migrator'@'172.30.240.0/255.255.255.0';
-GRANT SELECT, DELETE ON skillswap_qa_db.reviews TO 'qa_migrator'@'172.30.240.0/255.255.255.0';
+GRANT SELECT, DELETE ON skillswap_qa_db.skill_details TO 'qa_migrator'@'172.16.250.0/255.255.255.0';
+GRANT SELECT, DELETE ON skillswap_qa_db.reviews TO 'qa_migrator'@'172.16.250.0/255.255.255.0';
 ```
 
 **Stage 3 post-migration runtime SQL:**
 
 ```sql
-GRANT SELECT, INSERT, UPDATE, DELETE ON skillswap_qa_db.users TO 'qa_app'@'172.30.240.0/255.255.255.0';
-GRANT SELECT, INSERT, UPDATE, DELETE ON skillswap_qa_db.skills TO 'qa_app'@'172.30.240.0/255.255.255.0';
-GRANT SELECT, INSERT, UPDATE, DELETE ON skillswap_qa_db.skill_details TO 'qa_app'@'172.30.240.0/255.255.255.0';
-GRANT SELECT, INSERT, UPDATE, DELETE ON skillswap_qa_db.swap_requests TO 'qa_app'@'172.30.240.0/255.255.255.0';
-GRANT SELECT, INSERT, DELETE ON skillswap_qa_db.conversations TO 'qa_app'@'172.30.240.0/255.255.255.0';
-GRANT SELECT, INSERT, UPDATE, DELETE ON skillswap_qa_db.messages TO 'qa_app'@'172.30.240.0/255.255.255.0';
-GRANT SELECT, INSERT, UPDATE, DELETE ON skillswap_qa_db.sessions TO 'qa_app'@'172.30.240.0/255.255.255.0';
-GRANT SELECT, INSERT, DELETE ON skillswap_qa_db.reviews TO 'qa_app'@'172.30.240.0/255.255.255.0';
-GRANT SELECT, INSERT, UPDATE, DELETE ON skillswap_qa_db.notifications TO 'qa_app'@'172.30.240.0/255.255.255.0';
-GRANT SELECT, INSERT, UPDATE ON skillswap_qa_db.reports TO 'qa_app'@'172.30.240.0/255.255.255.0';
-GRANT SELECT, INSERT, UPDATE ON skillswap_qa_db.user_bans TO 'qa_app'@'172.30.240.0/255.255.255.0';
-GRANT SELECT, INSERT ON skillswap_qa_db.admin_actions TO 'qa_app'@'172.30.240.0/255.255.255.0';
+GRANT SELECT, INSERT, UPDATE, DELETE ON skillswap_qa_db.users TO 'qa_app'@'172.16.250.0/255.255.255.0';
+GRANT SELECT, INSERT, UPDATE, DELETE ON skillswap_qa_db.skills TO 'qa_app'@'172.16.250.0/255.255.255.0';
+GRANT SELECT, INSERT, UPDATE, DELETE ON skillswap_qa_db.skill_details TO 'qa_app'@'172.16.250.0/255.255.255.0';
+GRANT SELECT, INSERT, UPDATE, DELETE ON skillswap_qa_db.swap_requests TO 'qa_app'@'172.16.250.0/255.255.255.0';
+GRANT SELECT, INSERT, DELETE ON skillswap_qa_db.conversations TO 'qa_app'@'172.16.250.0/255.255.255.0';
+GRANT SELECT, INSERT, UPDATE, DELETE ON skillswap_qa_db.messages TO 'qa_app'@'172.16.250.0/255.255.255.0';
+GRANT SELECT, INSERT, UPDATE, DELETE ON skillswap_qa_db.sessions TO 'qa_app'@'172.16.250.0/255.255.255.0';
+GRANT SELECT, INSERT, DELETE ON skillswap_qa_db.reviews TO 'qa_app'@'172.16.250.0/255.255.255.0';
+GRANT SELECT, INSERT, UPDATE, DELETE ON skillswap_qa_db.notifications TO 'qa_app'@'172.16.250.0/255.255.255.0';
+GRANT SELECT, INSERT, UPDATE ON skillswap_qa_db.reports TO 'qa_app'@'172.16.250.0/255.255.255.0';
+GRANT SELECT, INSERT, UPDATE ON skillswap_qa_db.user_bans TO 'qa_app'@'172.16.250.0/255.255.255.0';
+GRANT SELECT, INSERT ON skillswap_qa_db.admin_actions TO 'qa_app'@'172.16.250.0/255.255.255.0';
 ```
 
 Do not add `flyway_schema_history`, schema-wide DML, or permissions marked NOT REQUIRED in the runtime matrix. The script must fail closed if an expected application table is missing; do not replace missing-table grants with `ON skillswap_qa_db.*`.
@@ -340,7 +340,7 @@ docker compose --project-directory . --env-file .env.qa.local -p skillswapqa -f 
 - **BLOCKER:** The official CLI POM and assembly include `flyway-mysql:10.20.1`, but the proposed OCI image was not pulled or otherwise inspected, so its embedded CLI module/build cannot be tied byte-for-byte to those source files under the no-pull restriction. Registry tag/digest and linux/amd64 metadata are verified; image bytes are not independently inspected.
 - **BLOCKER:** Connector/J is not included in the CLI POM/assembly and is not included with the backend evidence as a CLI-mounted driver. The candidate exact artifact is `com.mysql:mysql-connector-j:9.1.0`; Oracle release notes state MySQL Server 8.0+ compatibility, but the JAR checksum/file bytes must be verified before use. `jarDirs`, explicit `com.mysql.cj.jdbc.Driver`, and `disableMariaDbDriver=true` are required.
 - **BLOCKER:** The history-table SQL is field-for-field matched to the exact 10.20.1 MySQL source, including nullability, widths, defaults, PK, success index, InnoDB, and inherited charset/collation. The actual image binary was not inspected; do not initialize until the pinned image provenance is confirmed to correspond to this source version.
-- **BLOCKER:** The proposed `172.30.240.0/24` QA data subnet has not been checked for overlap with host routes or Docker address pools. Reserve and verify it before creating the Compose network or MySQL accounts. Account Host forms in the report use the corresponding MySQL IPv4 netmask, not `%` or service DNS names.
+- **Resolved (2026-12-07, read-only inspection):** The QA data subnet was replaced with approved `172.16.250.0/24` (MySQL host netmask `172.16.250.0/255.255.255.0`). Inspection found no overlap with existing Docker network subnets or specific host routes; it is outside Docker built-in default pools. The earlier `172.30.240.0/24` proposal was rejected because it falls inside the built-in `172.28.0.0/14`/`172.30.0.0/16` pool range. Re-verify routes/pools immediately before creating resources. Account Host forms remain MySQL IPv4 netmask, not `%` or service DNS names.
 - **BLOCKER:** The QA override files do not exist. Effective Spring datasource, Flyway disablement, SMTP, upload, CORS/WebSocket origins, Vite environment, and network isolation therefore remain unvalidated.
 - The runtime privilege matrix is source-derived from the inspected entities, repositories, services, controllers, and workflows. It still requires application-owner review and permission tests before its grant script is approved.
 - V4's `SELECT`/`DELETE` grants are table-scoped; runtime `qa_app` receives only the table/operation matrix and never `flyway_schema_history`.
